@@ -9,7 +9,9 @@ see each [GitHub release](https://github.com/buvinghausen/SequentialGuid/release
 
 ## [Unreleased]
 
-Planned as **7.0.0**: removing a target framework is a breaking change.
+## [7.0.0] - 2026-12-08
+
+Removing target frameworks is a breaking change. Built with the .NET 11 RTM SDK.
 
 ### Added
 - **`net472` target** (all packages except `SequentialGuid.EntityFrameworkCore`). .NET Framework 4.7.2+ apps get a
@@ -18,10 +20,15 @@ Planned as **7.0.0**: removing a target framework is a breaking change.
   would need the `netstandard2.0` facades either way; all packages share the same floor.
 
 ### Removed
+- **`net8.0` and `net9.0` targets.** Both reached end of support November 10, 2026. Apps still on .NET 8 or 9 fall back
+  to the `netstandard2.0` build, which has no `TimeProvider` overloads and no `IsAotCompatible` annotation, so code
+  that calls those overloads will no longer compile. Move to .NET 10+ or stay on 6.2.0.
 - **`net462` target.** .NET Framework 4.6.2 reaches end of support in January 2027. .NET Framework 4.6.2-4.7.1 apps now
   get the `netstandard2.0` build.
 
 ### Changed
+- The `net11.0` build is compiled against the .NET 11 RTM reference assemblies. 6.2.0 was built with a .NET 11
+  preview SDK.
 - On .NET Framework, name-based UUIDs (`GuidV5`, `GuidV8Name`) now hash with `IncrementalHash`, the same path as
   `netstandard2.0`. Generated values are byte-for-byte identical; the RFC 9562 test vectors pass on every target.
 - The `netstandard2.0` and `net472` builds are both covered by the full test suite (run on .NET Framework 4.7.2).
@@ -191,7 +198,8 @@ API are expected to stay the same across the major version.
 ### Changed
 - Releases publish to NuGet automatically. No code changes.
 
-[Unreleased]: https://github.com/buvinghausen/SequentialGuid/compare/6.2.0...HEAD
+[Unreleased]: https://github.com/buvinghausen/SequentialGuid/compare/7.0.0...HEAD
+[7.0.0]: https://github.com/buvinghausen/SequentialGuid/compare/6.2.0...7.0.0
 [6.2.0]: https://github.com/buvinghausen/SequentialGuid/compare/6.1.0...6.2.0
 [6.1.0]: https://github.com/buvinghausen/SequentialGuid/compare/6.0.0...6.1.0
 [6.0.0]: https://github.com/buvinghausen/SequentialGuid/compare/5.0.7...6.0.0
