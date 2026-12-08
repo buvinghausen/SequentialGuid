@@ -18,11 +18,17 @@ Removing target frameworks is a breaking change. Built with the .NET 11 RTM SDK.
   framework-specific build instead of `netstandard2.0`. **.NET Framework 4.7.2+** is the tested, supported floor. It
   isn't `net47` because `MongoDB.Bson` has no build below `net472`, so 4.7/4.7.1 apps using `SequentialGuid.MongoDB`
   would need the `netstandard2.0` facades either way; all packages share the same floor.
+- **EF Core 11 support.** `SequentialGuid.EntityFrameworkCore` gains a `net11.0` build referencing EF Core 11.
 
 ### Removed
-- **`net8.0` and `net9.0` targets.** Both reached end of support November 10, 2026. Apps still on .NET 8 or 9 fall back
-  to the `netstandard2.0` build, which has no `TimeProvider` overloads and no `IsAotCompatible` annotation, so code
-  that calls those overloads will no longer compile. Move to .NET 10+ or stay on 6.2.0.
+- **`net8.0` and `net9.0` targets.** Both reached end of support November 10, 2026.
+  - `SequentialGuid`, `SequentialGuid.MongoDB`, `SequentialGuid.NodaTime`: apps still on .NET 8 or 9 fall back to the
+    `netstandard2.0` build, which has no `TimeProvider` overloads, no bulk `Fill` / `NewGuids` APIs and no
+    `IsAotCompatible` annotation, so code that calls those APIs will no longer compile.
+  - `SequentialGuid.EntityFrameworkCore` has **no fallback**: it targets only `net11.0` and `net10.0` (EF Core 11 and
+    10), so on .NET 8 or 9 (EF Core 8 or 9) the 7.0 package fails to install, even if you never use those APIs.
+
+  Move to .NET 10+ or stay on 6.2.0.
 - **`net462` target.** .NET Framework 4.6.2 reaches end of support in January 2027. .NET Framework 4.6.2-4.7.1 apps now
   get the `netstandard2.0` build.
 
