@@ -299,6 +299,54 @@ public sealed class SequentialGuidTests
 	void TestAfterNowReturnsNullDateTime() =>
 		TestReturnsNullDateTime(DateTime.UtcNow.AddMinutes(1).Ticks);
 
+	// A GUID stamped slightly ahead of this machine's clock (clock skew between servers) is a
+	// valid standard-order GUID. Reading its bytes in SQL Server order instead can, by chance,
+	// look like a valid layout with a past timestamp; that misreading must never win. A single
+	// GUID only hits this occasionally, so check enough of them to make a regression certain
+	// (100,000 ticks is 10 ms, still well inside the clock-skew window).
+	const int ClockSkewSamples = 100_000;
+
+	[Fact]
+	void TestSlightlyFutureGuidsNeverReturnMisreadDateTime()
+	{
+		var ticks = DateTime.UtcNow.AddMinutes(1).Ticks;
+		for (var i = 0; i < ClockSkewSamples; i++)
+		{
+			// Vary the low timestamp bits too: the SQL-order misreading depends on them.
+			var guid = GuidV8Time.NewGuid(ticks + i);
+			guid.ToDateTime().ShouldBeNull(guid.ToString());
+			guid.ToSqlGuid().ToDateTime().ShouldBeNull(guid.ToString());
+		}
+	}
+
+	[Fact]
+	void TestPlausibleTimestampAllowsUpToOneDayOfClockSkew()
+	{
+		var now = DateTime.UtcNow.Ticks;
+		(EpochTicks - 1).IsPlausibleTimestamp.ShouldBeFalse();
+		EpochTicks.IsPlausibleTimestamp.ShouldBeTrue();
+		(now + TimeSpan.TicksPerHour * 23).IsPlausibleTimestamp.ShouldBeTrue();
+		(now + TimeSpan.TicksPerHour * 25).IsPlausibleTimestamp.ShouldBeFalse();
+		// Plausible never widens what ToDateTime() returns: a minute ahead is still not a valid date.
+		(now + TimeSpan.TicksPerMinute).IsDateTime.ShouldBeFalse();
+	}
+
+	[Fact]
+	void TestSlightlyFutureGuidsKeepTheirByteOrder()
+	{
+		var ticks = DateTime.UtcNow.AddMinutes(1).Ticks;
+		for (var i = 0; i < ClockSkewSamples; i++)
+		{
+			// Vary the low timestamp bits too: the SQL-order misreading depends on them.
+			var guid = GuidV8Time.NewGuid(ticks + i);
+			var sqlGuid = guid.ToSqlGuid();
+			new SequentialGuid(guid).Value.ShouldBe(guid);
+			new SequentialSqlGuid(guid).Value.ShouldBe(sqlGuid);
+			new SequentialGuid(sqlGuid).Value.ShouldBe(guid);
+			new SequentialSqlGuid(sqlGuid).Value.ShouldBe(sqlGuid);
+		}
+	}
+
 	[Fact]
 	void TestBeforeUnixEpochThrowsArgumentException() =>
 		TestThrowsArgumentException(new(EpochTicks - 1));

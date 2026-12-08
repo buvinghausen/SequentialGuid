@@ -9,23 +9,45 @@ see each [GitHub release](https://github.com/buvinghausen/SequentialGuid/release
 
 ## [Unreleased]
 
-Planned as **7.0.0**: removing a target framework is a breaking change.
+## [7.0.0] - 2026-12-08
+
+Removing target frameworks is a breaking change. Built with the .NET 11 RTM SDK.
 
 ### Added
 - **`net472` target** (all packages except `SequentialGuid.EntityFrameworkCore`). .NET Framework 4.7.2+ apps get a
   framework-specific build instead of `netstandard2.0`. **.NET Framework 4.7.2+** is the tested, supported floor. It
   isn't `net47` because `MongoDB.Bson` has no build below `net472`, so 4.7/4.7.1 apps using `SequentialGuid.MongoDB`
   would need the `netstandard2.0` facades either way; all packages share the same floor.
+- **EF Core 11 support.** `SequentialGuid.EntityFrameworkCore` gains a `net11.0` build referencing EF Core 11.
 
 ### Removed
+- **`net8.0` and `net9.0` targets.** Both reached end of support November 10, 2026.
+  - `SequentialGuid`, `SequentialGuid.MongoDB`, `SequentialGuid.NodaTime`: apps still on .NET 8 or 9 fall back to the
+    `netstandard2.0` build, which has no `TimeProvider` overloads, no bulk `Fill` / `NewGuids` APIs and no
+    `IsAotCompatible` annotation, so code that calls those APIs will no longer compile.
+  - `SequentialGuid.EntityFrameworkCore` has **no fallback**: it targets only `net11.0` and `net10.0` (EF Core 11 and
+    10), so on .NET 8 or 9 (EF Core 8 or 9) the 7.0 package fails to install, even if you never use those APIs.
+
+  Move to .NET 10+ or stay on 6.2.0.
 - **`net462` target.** .NET Framework 4.6.2 reaches end of support in January 2027. .NET Framework 4.6.2-4.7.1 apps now
   get the `netstandard2.0` build.
 
 ### Changed
+- The `net11.0` build is compiled against the .NET 11 RTM reference assemblies. 6.2.0 was built with a .NET 11
+  preview SDK.
 - On .NET Framework, name-based UUIDs (`GuidV5`, `GuidV8Name`) now hash with `IncrementalHash`, the same path as
   `netstandard2.0`. Generated values are byte-for-byte identical; the RFC 9562 test vectors pass on every target.
 - The `netstandard2.0` and `net472` builds are both covered by the full test suite (run on .NET Framework 4.7.2).
   Previously the `netstandard2.0` build shipped untested.
+
+### Fixed
+- **Slightly future-dated GUIDs were sometimes misread as SQL Server byte order.** A time-based GUID stamped ahead of the
+  reading machine's clock (for example, generated on a server whose clock runs a few seconds fast) could occasionally:
+  - make `ToDateTime()` / `TryToDateTime()` return a bogus past date instead of `null`, and
+  - make `new SequentialGuid(Guid)` / `new SequentialSqlGuid(Guid)` byte-swap a GUID that was already in the right order.
+
+  Byte-order detection now treats a timestamp up to one day ahead as clock skew, not a misread. `ToDateTime()` still
+  returns `null` for any timestamp more than a second in the future.
 
 ### Using 7.x on .NET Framework 4.6.2-4.7.1
 These versions resolve the `netstandard2.0` build, which depends on .NET Standard facade assemblies (`netstandard.dll`,
@@ -191,7 +213,8 @@ API are expected to stay the same across the major version.
 ### Changed
 - Releases publish to NuGet automatically. No code changes.
 
-[Unreleased]: https://github.com/buvinghausen/SequentialGuid/compare/6.2.0...HEAD
+[Unreleased]: https://github.com/buvinghausen/SequentialGuid/compare/7.0.0...HEAD
+[7.0.0]: https://github.com/buvinghausen/SequentialGuid/compare/6.2.0...7.0.0
 [6.2.0]: https://github.com/buvinghausen/SequentialGuid/compare/6.1.0...6.2.0
 [6.1.0]: https://github.com/buvinghausen/SequentialGuid/compare/6.0.0...6.1.0
 [6.0.0]: https://github.com/buvinghausen/SequentialGuid/compare/5.0.7...6.0.0

@@ -29,9 +29,10 @@ static class SequentialGuidByteOrder
 		// Standard byte order detection. Guard against SQL-ordered V8 GUIDs whose
 		// counter byte (mapped to position [7]) accidentally has high nibble 7 or 8,
 		// which makes IsRfc9562Version fire as a false positive. Disambiguate by
-		// requiring a valid timestamp when SQL detection also fires.
+		// requiring a plausible timestamp when SQL detection also fires. Plausible includes up to a
+		// day of clock skew, so a slightly future-dated standard GUID isn't mistaken for SQL order.
 		if ((bytes.IsRfc9562Version(7) || bytes.IsRfc9562Version(8) || bytes.IsLegacy()) &&
-			(bytes.ToTicks() is { IsDateTime: true } ||
+			(bytes.ToTicks() is { IsPlausibleTimestamp: true } ||
 			 !bytes.IsSqlRfc9562Version(7) && !bytes.IsSqlRfc9562Version(8) && !bytes.IsSqlLegacy()))
 		{
 			wasSqlOrder = false;
