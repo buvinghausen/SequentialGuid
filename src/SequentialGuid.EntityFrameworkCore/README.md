@@ -15,7 +15,10 @@ dotnet add package SequentialGuid.EntityFrameworkCore
 
 | Target | EF Core Version |
 |---|---|
-| .NET 10 | 10.0.0 |
+| .NET 11 | 11.0.0+ |
+| .NET 10 | 10.0.0+ |
+
+.NET 8 and 9 (EF Core 8 and 9) are no longer supported; stay on SequentialGuid.EntityFrameworkCore 6.2.0 for those.
 
 ## Setup
 
