@@ -126,6 +126,19 @@ public sealed class ValueGenerationConventionTests
 		GuidVersion.Sql(entity.Id.Value).ShouldBe(7);
 	}
 
+	// The structs' parameterless constructors produce a live GUID, so a sentinel built by calling
+	// the constructor would make every unset key look set and silently skip value generation.
+	// EF Core 10+ derives the sentinel without running the constructor; pin that here.
+	[Fact]
+	void StructKeySentinelIsZeroDefault()
+	{
+		using var db = new ConventionDbContext(CreateOptions<ConventionDbContext>(nameof(StructKeySentinelIsZeroDefault)));
+		db.Model.FindEntityType(typeof(StructKeyEntity))!.FindPrimaryKey()!.Properties[0].Sentinel
+			.ShouldBe(default(SeqGuid));
+		db.Model.FindEntityType(typeof(SqlStructKeyEntity))!.FindPrimaryKey()!.Properties[0].Sentinel
+			.ShouldBe(default(SeqSqlGuid));
+	}
+
 	[Fact]
 	void ExplicitGeneratorWins()
 	{
