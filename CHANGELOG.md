@@ -40,6 +40,15 @@ Removing target frameworks is a breaking change. Built with the .NET 11 RTM SDK.
 - The `netstandard2.0` and `net472` builds are both covered by the full test suite (run on .NET Framework 4.7.2).
   Previously the `netstandard2.0` build shipped untested.
 
+### Fixed
+- **Slightly future-dated GUIDs were sometimes misread as SQL Server byte order.** A time-based GUID stamped ahead of the
+  reading machine's clock (for example, generated on a server whose clock runs a few seconds fast) could occasionally:
+  - make `ToDateTime()` / `TryToDateTime()` return a bogus past date instead of `null`, and
+  - make `new SequentialGuid(Guid)` / `new SequentialSqlGuid(Guid)` byte-swap a GUID that was already in the right order.
+
+  Byte-order detection now treats a timestamp up to one day ahead as clock skew, not a misread. `ToDateTime()` still
+  returns `null` for any timestamp more than a second in the future.
+
 ### Using 7.x on .NET Framework 4.6.2-4.7.1
 These versions resolve the `netstandard2.0` build, which depends on .NET Standard facade assemblies (`netstandard.dll`,
 `System.Runtime.dll`, ...) copied next to your app. Those facades need **binding redirects**:

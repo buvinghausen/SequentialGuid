@@ -39,6 +39,10 @@ public static class GuidExtensions
 #endif
 			if (ticks is { IsDateTime: true })
 				return ticks.Value.ToDateTime();
+			// A standard-order layout stamped slightly ahead of this clock is clock skew, not a SQL
+			// guid: reading it in SQL byte order could produce a bogus but valid-looking timestamp.
+			if (ticks is { IsPlausibleTimestamp: true })
+				return null;
 			// Could be sql guid so normalize byte order and re-run
 #if NET6_0_OR_GREATER
 			Span<byte> sqlBytes = stackalloc byte[16];
