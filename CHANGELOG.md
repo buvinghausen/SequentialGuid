@@ -11,15 +11,21 @@ see each [GitHub release](https://github.com/buvinghausen/SequentialGuid/release
 
 Planned as **7.0.0**: removing a target framework is a breaking change.
 
+### Added
+- **`net472` target** (all packages except `SequentialGuid.EntityFrameworkCore`). .NET Framework 4.7.2+ apps get a
+  framework-specific build instead of `netstandard2.0`. **.NET Framework 4.7.2+** is the tested, supported floor. It
+  isn't `net47` because `MongoDB.Bson` has no build below `net472`, so 4.7/4.7.1 apps using `SequentialGuid.MongoDB`
+  would need the `netstandard2.0` facades either way; all packages share the same floor.
+
 ### Removed
-- **`net462` target.** .NET Framework 4.6.2 reaches end of support in January 2027. .NET Framework apps now get the
-  `netstandard2.0` build. **.NET Framework 4.7.2+** is the tested, supported floor.
+- **`net462` target.** .NET Framework 4.6.2 reaches end of support in January 2027. .NET Framework 4.6.2-4.7.1 apps now
+  get the `netstandard2.0` build.
 
 ### Changed
 - On .NET Framework, name-based UUIDs (`GuidV5`, `GuidV8Name`) now hash with `IncrementalHash`, the same path as
   `netstandard2.0`. Generated values are byte-for-byte identical; the RFC 9562 test vectors pass on every target.
-- The `netstandard2.0` build is now covered by the full test suite (run on .NET Framework 4.7.2). Previously that build
-  shipped untested.
+- The `netstandard2.0` and `net472` builds are both covered by the full test suite (run on .NET Framework 4.7.2).
+  Previously the `netstandard2.0` build shipped untested.
 
 ### Using 7.x on .NET Framework 4.6.2-4.7.1
 These versions resolve the `netstandard2.0` build, which depends on .NET Standard facade assemblies (`netstandard.dll`,
@@ -38,7 +44,7 @@ These versions resolve the `netstandard2.0` build, which depends on .NET Standar
   to `PackageReference`.
 
 A `FileLoadException` or `FileNotFoundException` for `netstandard`, `System.Runtime` or a `System.*` facade at startup
-almost always means a redirect is missing. .NET Framework 4.7.2+ has these facades built in and needs none of this.
+almost always means a redirect is missing. .NET Framework 4.7.2+ uses the `net472` build and needs none of this.
 Once your redirects are set up for 7.0, later 7.x releases won't need any new ones: the target frameworks and public
 API are expected to stay the same across the major version.
 

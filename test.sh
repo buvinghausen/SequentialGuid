@@ -28,4 +28,10 @@ for proj in "${NET472_PROJECTS[@]}"; do
 	echo "=== net472: $name (via Mono) ==="
 	dotnet build "$proj" -f net472 -c Debug
 	mono "$dir/bin/Debug/net472/$name.exe"
+
+	# Same leg against the libraries' netstandard2.0 assets instead of net472 (see
+	# TestNetStandard in tests/unit/Directory.Build.props).
+	echo "=== net472 + netstandard2.0 assets: $name (via Mono) ==="
+	dotnet build "$proj" -f net472 -c Debug -p:TestNetStandard=true
+	mono "$dir/bin/netstandard2.0-asset/Debug/net472/$name.exe"
 done

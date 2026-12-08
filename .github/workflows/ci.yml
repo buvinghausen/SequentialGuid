@@ -39,6 +39,15 @@ jobs:
       # (some runs silently drop assemblies from the merge, reporting phantom 0% coverage).
       # Omitting it lets each host default to its own GUID-named *.cobertura.xml.
       run: dotnet test --no-build --coverage --coverage-output-format cobertura
+    - name: Test netstandard2.0 assets
+      # The net472 legs above resolve the libraries' net472 assets (NuGet's nearest match). This
+      # reruns them against the netstandard2.0 assets instead; TestNetStandard builds into its own
+      # bin/obj subfolders, so it restores and builds separately (no --no-build).
+      shell: bash
+      run: |
+        for p in SequentialGuid SequentialGuid.MongoDB SequentialGuid.NodaTime; do
+          dotnet test --project "tests/unit/$p.Tests" -p:TestNetStandard=true --coverage --coverage-output-format cobertura
+        done
     - name: Install ReportGenerator
       run: dotnet tool install -g dotnet-reportgenerator-globaltool --version 5.*
     - name: Generate coverage report

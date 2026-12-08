@@ -11,6 +11,27 @@
 		<UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
 	</PropertyGroup>
 
+	<!--
+		-p:TestNetStandard=true makes the net472 legs consume the libraries' netstandard2.0 assets instead of
+		net472 (NuGet's nearest match), so the shipped netstandard2.0 builds get tested too. The
+		ItemDefinitionGroup applies to every ProjectReference, including the transitive ones the SDK adds
+		(e.g. MongoDB.Tests -> SequentialGuid). Output goes to its own bin/obj subfolders so it never clobbers
+		the regular net472 build. EntityFrameworkCore.Tests has no net472 leg and is unaffected.
+	-->
+	<PropertyGroup Condition="'$(TestNetStandard)' == 'true'">
+		<TargetFrameworks>net472</TargetFrameworks>
+		<BaseOutputPath>bin\netstandard2.0-asset\</BaseOutputPath>
+		<BaseIntermediateOutputPath>obj\netstandard2.0-asset\</BaseIntermediateOutputPath>
+		<!-- The SDK only excludes the redirected folders; keep the regular build's generated files out too. -->
+		<DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**</DefaultItemExcludes>
+	</PropertyGroup>
+
+	<ItemDefinitionGroup Condition="'$(TestNetStandard)' == 'true' And '$(TargetFramework)' == 'net472'">
+		<ProjectReference>
+			<SetTargetFramework>TargetFramework=netstandard2.0</SetTargetFramework>
+		</ProjectReference>
+	</ItemDefinitionGroup>
+
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="*" />
 		<PackageReference Include="Shouldly" Version="*" />

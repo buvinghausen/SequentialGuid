@@ -78,11 +78,19 @@ hand-off.
 Most projects multi-target:
 
 - `net11.0`, `net10.0` (modern .NET - 8 and 9 dropped, both EOL November 10, 2026)
-- `netstandard2.0` (`src/` only) - the single legacy build; it also serves .NET Framework
-  4.7.2+ consumers. `net462` was dropped ahead of its January 2027 end of support, and there is
-  no `NETFRAMEWORK`-specific code in `src/` any more.
-- `net472` (`tests/unit/` only) - this is the **only** test leg that exercises the shipped
-  `netstandard2.0` build (modern legs resolve the `net10.0`/`net11.0` assets). Don't drop it.
+- `net472` (`src/` and `tests/unit/`) - the .NET Framework build, serving 4.7.2+. It stays at
+  `net472` rather than `net47` because of **MongoDB**: `MongoDB.Bson` ships no build below
+  `net472`, so on 4.7/4.7.1 `SequentialGuid.MongoDB` would still pull Bson's `netstandard2.0`
+  build and its .NET Standard facades, and a `net47` build would buy nothing there. All packages
+  keep the same .NET Framework floor. `net462` was dropped ahead of its January 2027 end of
+  support, and there is no `NETFRAMEWORK`-specific code in `src/` - `net472` compiles the same
+  `!NET6_0_OR_GREATER` paths as `netstandard2.0`.
+- `netstandard2.0` (`src/` only) - serves everything else, including .NET Framework 4.6.2-4.7.1.
+  No regular test leg loads it (`net472` tests resolve the `net472` assets), so it gets its own
+  run: `-p:TestNetStandard=true` (see `tests/unit/Directory.Build.props`) narrows the test
+  projects to `net472`, forces every `ProjectReference` (transitive ones included) to
+  `SetTargetFramework=netstandard2.0`, and builds into `bin/netstandard2.0-asset/` /
+  `obj/netstandard2.0-asset/`. CI and `test.sh` both run it. Don't drop either leg.
 
 **Exception:** `SequentialGuid.EntityFrameworkCore` (and its test project) targets only
 `net11.0;net10.0` - no legacy framework leg, no `netstandard2.0`. This is deliberate (EF Core
@@ -152,6 +160,10 @@ traditional static extension methods. Follow this pattern when adding internal b
 Framework: **xUnit v3** on Microsoft.Testing.Platform (MTP) - see `global.json`'s `test.runner`.
 
 **On Windows:** bare `dotnet test` works fine and runs the full matrix, including the net472 legs.
+To also test the shipped `netstandard2.0` assets (which bare `dotnet test` never loads), run each
+project that has a net472 leg with the switch:
+
+    dotnet test --project tests/unit/SequentialGuid.Tests -p:TestNetStandard=true
 
 **On Linux/WSL2:** bare `dotnet test` (and even `dotnet test -f net472`) fails immediately with
 `Unhandled exception: ... Ensure you have a runnable project type ... A runnable project should
@@ -162,8 +174,8 @@ Use the repo's `test.sh` instead:
     ./test.sh
 
 It runs the modern TFMs one at a time via `dotnet test -f <tfm>` (net11.0/net10.0,
-skipping projects that don't target a given one), then builds each net472 test project and runs
-the resulting `.exe` directly under **Mono** (`sudo dnf install -y mono-complete` or equivalent -
+skipping projects that don't target a given one), then builds each net472 test project (once normally, once with
+`-p:TestNetStandard=true`) and runs each resulting `.exe` directly under **Mono** (`sudo dnf install -y mono-complete` or equivalent -
 see `TOOLCHAIN.md` in the `buvinghausen` repo). Verified against the real MTP test host, not a
 build-only stand-in. `set -euo pipefail` - any failure stops the script with a non-zero exit.
 
